@@ -5,15 +5,30 @@ This is the main entry point for the Travel Agent API.
 Run with: uvicorn main:app --reload
 """
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router
 
-# Create FastAPI application instance
+# Lifespan event handler for startup and shutdown
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Lifespan event handler for startup and shutdown events.
+    This replaces the deprecated @app.on_event decorators.
+    """
+    # Startup
+    print("🚀 Travel Agent API is starting up...")
+    yield
+    # Shutdown
+    print("🛑 Travel Agent API is shutting down...")
+
+# Create FastAPI application instance with lifespan
 app = FastAPI(
     title="Travel Agent API",
     version="1.0.0",
-    description="A production-ready FastAPI application for travel agent services"
+    description="A production-ready FastAPI application for travel agent services",
+    lifespan=lifespan
 )
 
 # Add CORS middleware
@@ -36,14 +51,3 @@ async def root():
 
 # Include API routes with versioning
 app.include_router(router, prefix="/api/v1")
-
-# Optional: Add startup and shutdown events for future extensions
-@app.on_event("startup")
-async def startup_event():
-    """Initialize services on startup"""
-    print("🚀 Travel Agent API is starting up...")
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Cleanup services on shutdown"""
-    print("🛑 Travel Agent API is shutting down...")

@@ -10,7 +10,10 @@ from langchain.chains import LLMChain
 from langchain.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
+from langchain.agents import create_tool_calling_agent, AgentExecutor
+from langchain.prompts import ChatPromptTemplate
 from core.config import GEMINI_API_KEY, GROQ_API_KEY
+from core.weather_tool import weather_tools
 
 class AIServices:
     """AI services for grounding and generation using LangChain"""
@@ -54,6 +57,13 @@ class AIServices:
         
         # Initialize LangChain chains
         self._setup_chains()
+        
+        # Initialize tools
+        self.tools = weather_tools
+        print(f"✅ Weather tools initialized: {[tool.name for tool in self.tools]}")
+        
+        # Initialize AI agent with tools
+        self._setup_agent()
     
     def _setup_chains(self):
         """Setup LangChain chains for grounding and generation"""
@@ -83,13 +93,17 @@ class AIServices:
         Grounded Information: {grounded_analysis}
         Original Query: {original_query}
         
+        Available Tools: You have access to weather tools to get current weather and forecasts for destinations.
+        
         Please provide:
         1. A personalized travel recommendation
         2. Specific suggestions for the destination
-        3. Practical travel tips
-        4. Any relevant warnings or considerations
-        5. Next steps the user should take
+        3. Weather information if relevant to the destination
+        4. Practical travel tips
+        5. Any relevant warnings or considerations
+        6. Next steps the user should take
         
+        If the user is asking about visiting a specific place, consider checking the weather for that location.
         Make the response helpful, detailed, and actionable for a travel agent.
         """
         
@@ -115,6 +129,58 @@ class AIServices:
             
         else:
             self.generation_chain = None
+    
+    def _setup_agent(self):
+        """Setup AI agent with tools for travel assistance"""
+        if not self.groq_llm:
+            self.agent = None
+            print("⚠️  Warning: Agent not initialized - Groq LLM not available")
+            return
+        
+        try:
+            # Create agent prompt template
+            agent_prompt = ChatPromptTemplate.from_messages([
+                ("system", """You are a helpful travel agent AI assistant. You help users plan their trips and provide comprehensive travel information.
+
+You have access to these weather tools:
+- current_weather: Get current weather conditions for a location
+- weather_forecast: Get 5-day weather forecast for a location
+
+When a user asks about visiting a place or planning a trip:
+1. Use current_weather tool to get current weather for the destination
+2. Use weather_forecast tool to get weather forecast for the destination
+3. Provide comprehensive travel recommendations including weather information
+4. Give practical travel tips based on the weather conditions
+5. Suggest the best time to visit based on weather patterns
+
+Always use the weather tools when users ask about destinations to provide complete travel information."""),
+                ("user", "{input}"),
+                ("placeholder", "{agent_scratchpad}"),
+            ])
+            
+            # Create the agent
+            self.agent = create_tool_calling_agent(
+                llm=self.groq_llm,
+                tools=self.tools,
+                prompt=agent_prompt
+            )
+            
+            # Create agent executor
+            self.agent_executor = AgentExecutor(
+                agent=self.agent,
+                tools=self.tools,
+                verbose=True,
+                handle_parsing_errors=True,
+                max_iterations=3
+            )
+            
+            print("✅ AI Agent with weather tools initialized successfully")
+            print(f"🔧 Available tools: {[tool.name for tool in self.tools]}")
+            
+        except Exception as e:
+            print(f"❌ Error initializing AI agent: {str(e)}")
+            self.agent = None
+            self.agent_executor = None
     
     async def ground_query_with_gemini(self, user_query: str) -> Dict[str, Any]:
         """
@@ -204,6 +270,106 @@ class AIServices:
             return {
                 "error": f"Groq generation failed: {str(e)}",
                 "generated_response": "Generation failed",
+                "status": "error"
+            }
+    
+    def get_available_tools(self):
+        """
+        Get list of available tools for the AI agent
+        
+        Returns:
+            List of LangChain tools
+        """
+        return self.tools
+    
+    def get_tool_by_name(self, tool_name: str):
+        """
+        Get a specific tool by name
+        
+        Args:
+            tool_name: Name of the tool to retrieve
+            
+        Returns:
+            Tool object or None if not found
+        """
+        for tool in self.tools:
+            if tool.name == tool_name:
+                return tool
+        return None
+    
+    async def process_travel_query_with_agent(self, user_query: str) -> Dict[str, Any]:
+        """
+        Process travel query using AI agent with weather tools
+        
+        Args:
+            user_query: The user's travel-related query
+            
+        Returns:
+            Dict containing the agent's response with weather information
+        """
+        if not self.agent_executor:
+            # Fallback to original processing if agent not available
+            print("⚠️ Agent not available, falling back to original processing")
+            return await self._fallback_processing(user_query)
+        
+        try:
+            # Use the agent to process the query
+            result = self.agent_executor.invoke({"input": user_query})
+            
+            # Check if the result contains an error
+            if "error" in result or "Error" in str(result):
+                print(f"⚠️ Agent execution had issues: {result}")
+                # Fallback to original processing
+                return await self._fallback_processing(user_query)
+            
+            return {
+                "response": result.get("output", "No response generated"),
+                "status": "success",
+                "agent_used": True,
+                "tools_available": [tool.name for tool in self.tools]
+            }
+            
+        except Exception as e:
+            print(f"⚠️ Agent failed, falling back: {str(e)}")
+            # Fallback to original processing
+            return await self._fallback_processing(user_query)
+    
+    async def _fallback_processing(self, user_query: str) -> Dict[str, Any]:
+        """
+        Fallback to original grounding and generation if agent fails
+        """
+        try:
+            # Step 1: Ground the query with Gemini
+            grounding_result = await self.ground_query_with_gemini(user_query)
+            
+            if grounding_result.get("status") != "success":
+                return {
+                    "error": f"Grounding failed: {grounding_result.get('error', 'Unknown error')}",
+                    "response": "Failed to process query",
+                    "status": "error"
+                }
+            
+            # Step 2: Generate response with Groq
+            generation_result = await self.generate_response_with_groq(grounding_result["grounded_info"])
+            
+            if generation_result.get("status") != "success":
+                return {
+                    "error": f"Generation failed: {generation_result.get('error', 'Unknown error')}",
+                    "response": "Failed to process query",
+                    "status": "error"
+                }
+            
+            return {
+                "response": generation_result["generated_response"],
+                "status": "success",
+                "agent_used": False,
+                "fallback_used": True
+            }
+            
+        except Exception as e:
+            return {
+                "error": f"Fallback processing failed: {str(e)}",
+                "response": "Failed to process query",
                 "status": "error"
             }
 

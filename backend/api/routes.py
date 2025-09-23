@@ -11,6 +11,7 @@ from core.auth import verify_firebase_token
 from core.ai_services import ai_services
 from api.auth_routes import auth_router
 from api.weather_routes import weather_router
+from api.weather_tools_routes import weather_tools_router
 
 # Create API router instance
 router = APIRouter()
@@ -21,7 +22,8 @@ router.include_router(auth_router)
 # Include weather routes
 router.include_router(weather_router)
 
-# Tools routes removed - using simple weather service instead
+# Include weather tools routes for AI agent integration
+router.include_router(weather_tools_router)
 
 # Pydantic models for request/response
 class QueryRequest(BaseModel):
@@ -69,46 +71,43 @@ async def protected_endpoint(user_id: str = Depends(verify_firebase_token)):
 @router.post("/query", response_model=QueryResponse)
 async def process_travel_query(request: QueryRequest):
     """
-    Process a travel query using AI grounding and generation.
+    Process a travel query using AI agent with weather tools.
     
-    This endpoint:
-    1. Uses Gemini 2.5 Flash via LangChain to ground the user query
-    2. Uses Groq API via LangChain to generate a comprehensive response
+    This endpoint automatically:
+    1. Detects when weather information is needed for destinations
+    2. Fetches current weather and forecasts for travel destinations
+    3. Provides comprehensive travel recommendations with weather data
     
     Args:
-        request: QueryRequest containing only the user's travel query
+        request: QueryRequest containing the user's travel query
         
     Returns:
-        QueryResponse with grounded info and generated response
+        QueryResponse with agent's response including weather information
     """
     try:
-        # Step 1: Ground the query with Gemini
-        grounding_result = await ai_services.ground_query_with_gemini(request.query)
+        # Use AI agent with weather tools for comprehensive travel assistance
+        agent_result = await ai_services.process_travel_query_with_agent(request.query)
         
-        if grounding_result.get("status") != "success":
+        if agent_result.get("status") != "success":
             raise HTTPException(
                 status_code=500,
-                detail=f"Grounding failed: {grounding_result.get('error', 'Unknown error')}"
+                detail=f"Agent processing failed: {agent_result.get('error', 'Unknown error')}"
             )
         
-        # Step 2: Generate response with Groq
-        generation_result = await ai_services.generate_response_with_groq(grounding_result["grounded_info"])
-        
-        if generation_result.get("status") != "success":
-            raise HTTPException(
-                status_code=500,
-                detail=f"Generation failed: {generation_result.get('error', 'Unknown error')}"
-            )
-        
-        # Return combined response
+        # Return agent response with weather integration
         return QueryResponse(
             original_query=request.query,
-            grounded_info=grounding_result["grounded_info"],
-            generated_response=generation_result["generated_response"],
+            grounded_info={
+                "agent_used": True,
+                "tools_available": agent_result.get("tools_available", []),
+                "weather_integration": True,
+                "analysis": "AI agent processed query with weather tools"
+            },
+            generated_response=agent_result["response"],
             status="success",
             models_used={
-                "grounding": "gemini-2.0-flash",
-                "generation": "llama-3.3-70b-versatile"
+                "agent": "llama-3.3-70b-versatile-with-tools",
+                "weather_tools": "openweathermap"
             }
         )
         
@@ -119,6 +118,8 @@ async def process_travel_query(request: QueryRequest):
             status_code=500,
             detail=f"Query processing failed: {str(e)}"
         )
+
+# Main /query endpoint now includes weather tools automatically
 
 # Future endpoints can be added here for LangChain tools integration
 # Example structure for future travel-related endpoints:
