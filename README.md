@@ -123,9 +123,9 @@ npm run dev
 ### Frontend
 
 - **React 18**: Modern React with hooks
-- **TypeScript**: Type-safe JavaScript
+- **JavaScript**: Modern ES6+ JavaScript
 - **Tailwind CSS**: Utility-first CSS framework
-- **Vite**: Fast build tool
+- **Create React App**: React build tool
 - **Lucide React**: Beautiful icons
 
 ## 📡 API Endpoints
