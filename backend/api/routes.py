@@ -12,6 +12,7 @@ from core.ai_services import ai_services
 from api.auth_routes import auth_router
 from api.weather_routes import weather_router
 from api.weather_tools_routes import weather_tools_router
+from api.hotel_tools_routes import hotel_tools_router
 
 # Create API router instance
 router = APIRouter()
@@ -24,6 +25,9 @@ router.include_router(weather_router)
 
 # Include weather tools routes for AI agent integration
 router.include_router(weather_tools_router)
+
+# Include hotel tools routes for AI agent integration
+router.include_router(hotel_tools_router)
 
 # Pydantic models for request/response
 class QueryRequest(BaseModel):

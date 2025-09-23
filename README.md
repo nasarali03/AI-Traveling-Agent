@@ -6,9 +6,10 @@ A full-stack AI-powered travel agent application with intelligent weather integr
 
 - **🤖 AI-Powered Travel Planning**: Intelligent recommendations using Gemini 2.0 Flash and Groq Llama 3.3 70B
 - **🌤️ Weather Integration**: Automatic weather data for destinations using OpenWeatherMap API
+- **🏨 Hotel Search**: Find and book accommodations using RapidAPI hotel services
 - **🔐 Firebase Authentication**: Secure user authentication with Google Sign-In and email/password
 - **🎨 Modern UI**: Beautiful React frontend with Tailwind CSS
-- **🛠️ LangChain Tools**: Extensible tool system for weather and future integrations
+- **🛠️ LangChain Tools**: Extensible tool system for weather, hotels, and future integrations
 - **📱 Responsive Design**: Works seamlessly on desktop and mobile
 
 ## 🏗️ Project Structure
@@ -23,14 +24,16 @@ ai-traveling-agent/
 │   │   ├── routes.py          # Main API endpoints
 │   │   ├── auth_routes.py     # Authentication endpoints
 │   │   ├── weather_routes.py  # Weather API endpoints
-│   │   └── weather_tools_routes.py # Weather tools for AI agent
+│   │   ├── weather_tools_routes.py # Weather tools for AI agent
+│   │   └── hotel_tools_routes.py # Hotel tools for AI agent
 │   └── core/                  # Core functionality
 │       ├── __init__.py
 │       ├── config.py          # Environment configuration
 │       ├── auth.py            # Firebase authentication
 │       ├── ai_services.py     # LangChain AI services with tools
 │       ├── weather_service.py # Weather data service
-│       └── weather_tool.py    # LangChain weather tools
+│       ├── weather_tool.py    # LangChain weather tools
+│       └── hotel_tool.py      # LangChain hotel tools
 ├── frontend/                  # React Frontend
 │   ├── src/
 │   │   ├── components/        # React components
@@ -133,6 +136,14 @@ npm run dev
 - `GET /api/v1/weather-tools/available` - Available weather tools
 - `GET /api/v1/weather-tools/current/{location}` - Weather via LangChain tool
 
+### Hotel Endpoints
+
+- `GET /api/v1/hotel-tools/available` - Available hotel tools
+- `POST /api/v1/hotel-tools/search` - Search hotels via LangChain tool
+- `POST /api/v1/hotel-tools/details` - Get hotel details by ID
+- `POST /api/v1/hotel-tools/search-by-coordinates` - Search hotels by coordinates
+- `GET /api/v1/hotel-tools/search/{location}` - Simple hotel search
+
 ## 🔧 Environment Variables
 
 ### Backend (.env)
@@ -144,6 +155,10 @@ GROQ_API_KEY=your_groq_api_key
 
 # Weather Service
 WEATHER_API_KEY=your_openweathermap_api_key
+
+# Hotel Search Service (RapidAPI)
+RAPIDAPI_KEY=your_rapidapi_key
+RAPIDAPI_HOST=hotels4.p.rapidapi.com
 
 # Firebase Authentication
 FIREBASE_CREDENTIALS=firebase_key.json
@@ -187,9 +202,10 @@ The AI agent automatically provides weather information when users ask about des
 
 ### Example Queries:
 
-- **"Plan a trip to London"** → Gets current weather + 5-day forecast for London
+- **"Plan a trip to London"** → Gets current weather + 5-day forecast + hotel options for London
 - **"What's the weather in Tokyo?"** → Provides current weather conditions
-- **"I'm visiting Paris in December"** → Shows weather forecast and packing suggestions
+- **"I'm visiting Paris in December"** → Shows weather forecast, packing suggestions, and hotel recommendations
+- **"Find hotels in New York"** → Searches for accommodations with availability and pricing via RapidAPI
 
 ### Weather Data Includes:
 
@@ -199,6 +215,42 @@ The AI agent automatically provides weather information when users ask about des
 - 💧 Humidity and pressure
 - ☁️ Cloud coverage and visibility
 - 🌧️ Precipitation probability
+
+## 🏨 Hotel Search Integration
+
+The AI agent provides comprehensive hotel search capabilities using RapidAPI services:
+
+### Hotel Search Features:
+
+- **🔍 Multi-Provider Search**: Uses Booking.com, Expedia, and Hotels.com APIs via RapidAPI
+- **📍 Location-Based Search**: Search hotels by city name or coordinates
+- **📅 Date-Specific Results**: Filter by check-in and check-out dates
+- **💰 Real-Time Pricing**: Get current hotel rates and availability
+- **⭐ Ratings & Reviews**: Access hotel ratings and guest reviews
+- **🏢 Detailed Information**: Hotel amenities, location, and contact details
+
+### Example Hotel Queries:
+
+- **"Find hotels in Paris"** → Returns available hotels with prices and ratings
+- **"Search hotels near Times Square"** → Location-based hotel search
+- **"Hotels in London from Dec 15-20"** → Date-specific hotel availability
+- **"Budget hotels in Tokyo"** → Filtered search results
+
+### RapidAPI Integration:
+
+The system uses multiple RapidAPI hotel services for maximum reliability:
+
+1. **Booking.com API** - Primary hotel search
+2. **Expedia API** - Secondary search option
+3. **Hotels.com API** - Tertiary fallback option
+
+### API Configuration:
+
+```env
+# RapidAPI Configuration
+RAPIDAPI_KEY=your_rapidapi_key
+RAPIDAPI_HOST=hotels4.p.rapidapi.com
+```
 
 ## 🔐 Firebase Authentication
 
@@ -277,11 +329,37 @@ hotel_tool = Tool(
 1. **Weather API not working**: Check `WEATHER_API_KEY` in `.env`
 2. **Authentication failing**: Verify Firebase configuration
 3. **AI agent not responding**: Check `GROQ_API_KEY` and `GEMINI_API_KEY`
-4. **Tools not loading**: Ensure all dependencies are installed
+4. **Hotel search not working**: Verify `RAPIDAPI_KEY` and RapidAPI subscription
+5. **Tools not loading**: Ensure all dependencies are installed
 
 ### Debug Mode:
 
 Enable debug logging by setting `DEBUG=True` in your `.env` file.
+
+### RapidAPI Setup:
+
+1. **Get RapidAPI Key**:
+
+   - Visit [RapidAPI](https://rapidapi.com/)
+   - Sign up for a free account
+   - Get your API key from the dashboard
+
+2. **Subscribe to Hotel APIs**:
+
+   - Search for "Booking.com" on RapidAPI
+   - Subscribe to the free tier (if available)
+   - Repeat for Expedia and Hotels.com APIs
+
+3. **Configure Environment**:
+
+   ```env
+   RAPIDAPI_KEY=your_rapidapi_key_here
+   ```
+
+4. **Test Hotel Search**:
+   - Restart your backend server
+   - Try searching for hotels in the frontend
+   - Check backend logs for any API errors
 
 ## 📚 Documentation
 

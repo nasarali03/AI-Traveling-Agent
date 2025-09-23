@@ -31,5 +31,15 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
 WEATHER_API_KEY = os.getenv("WEATHER_API_KEY", "")
 
+# RapidAPI configuration
+RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
+RAPIDAPI_HOST = os.getenv("RAPIDAPI_HOST", "hotels4.p.rapidapi.com")
+
+
+# Booking.com API credentials (keeping for backward compatibility)
+BOOKING_AFFILIATE_ID = os.getenv("BOOKING_AFFILIATE_ID", "")
+BOOKING_API_TOKEN = os.getenv("BOOKING_API_TOKEN", "")
+BOOKING_API_URL = os.getenv("BOOKING_API_URL", "https://demandapi-sandbox.booking.com/3.1")
+
 # Logging configuration
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")

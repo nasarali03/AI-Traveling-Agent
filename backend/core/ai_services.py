@@ -14,6 +14,7 @@ from langchain.agents import create_tool_calling_agent, AgentExecutor
 from langchain.prompts import ChatPromptTemplate
 from core.config import GEMINI_API_KEY, GROQ_API_KEY
 from core.weather_tool import weather_tools
+from core.hotel_tool import hotel_tools
 
 class AIServices:
     """AI services for grounding and generation using LangChain"""
@@ -59,8 +60,10 @@ class AIServices:
         self._setup_chains()
         
         # Initialize tools
-        self.tools = weather_tools
-        print(f"✅ Weather tools initialized: {[tool.name for tool in self.tools]}")
+        self.tools = weather_tools + hotel_tools
+        print(f"✅ Weather tools initialized: {[tool.name for tool in weather_tools]}")
+        print(f"✅ Hotel tools initialized: {[tool.name for tool in hotel_tools]}")
+        print(f"✅ Total tools available: {[tool.name for tool in self.tools]}")
         
         # Initialize AI agent with tools
         self._setup_agent()
@@ -142,18 +145,21 @@ class AIServices:
             agent_prompt = ChatPromptTemplate.from_messages([
                 ("system", """You are a helpful travel agent AI assistant. You help users plan their trips and provide comprehensive travel information.
 
-You have access to these weather tools:
+You have access to these tools:
 - current_weather: Get current weather conditions for a location
 - weather_forecast: Get 5-day weather forecast for a location
+- hotel_search: Search for hotels in a specific location with dates
+- hotel_availability: Check availability for a specific hotel
 
 When a user asks about visiting a place or planning a trip:
 1. Use current_weather tool to get current weather for the destination
 2. Use weather_forecast tool to get weather forecast for the destination
-3. Provide comprehensive travel recommendations including weather information
-4. Give practical travel tips based on the weather conditions
-5. Suggest the best time to visit based on weather patterns
+3. Use hotel_search tool to find accommodation options
+4. Provide comprehensive travel recommendations including weather and hotel information
+5. Give practical travel tips based on weather conditions and available accommodations
+6. Suggest the best time to visit based on weather patterns and hotel availability
 
-Always use the weather tools when users ask about destinations to provide complete travel information."""),
+Always use the appropriate tools when users ask about destinations to provide complete travel information including weather and accommodation options."""),
                 ("user", "{input}"),
                 ("placeholder", "{agent_scratchpad}"),
             ])
