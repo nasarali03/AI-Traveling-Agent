@@ -4,13 +4,14 @@ A full-stack AI-powered travel agent application with intelligent weather integr
 
 ## 🌟 Key Features
 
-- **🤖 AI-Powered Travel Planning**: Intelligent recommendations using Gemini 2.0 Flash and Groq Llama 3.3 70B
+- **🤖 Modular AI Architecture**: Intelligent recommendations using Gemini 2.0 Flash grounding and Groq Llama 3.3 70B generation
 - **🌤️ Weather Integration**: Automatic weather data for destinations using OpenWeatherMap API
 - **🏨 Hotel Search**: Find and book accommodations using RapidAPI hotel services
 - **🔐 Firebase Authentication**: Secure user authentication with Google Sign-In and email/password
 - **🎨 Modern UI**: Beautiful React frontend with Tailwind CSS
-- **🛠️ LangChain Tools**: Extensible tool system for weather, hotels, and future integrations
+- **🛠️ Enhanced LangChain Tools**: Advanced tool orchestration with automatic weather and hotel data retrieval
 - **📱 Responsive Design**: Works seamlessly on desktop and mobile
+- **🎯 Accurate Destination Data**: Enhanced LLM chains for precise travel planning
 
 ## 🏗️ Project Structure
 
@@ -30,7 +31,10 @@ ai-traveling-agent/
 │       ├── __init__.py
 │       ├── config.py          # Environment configuration
 │       ├── auth.py            # Firebase authentication
-│       ├── ai_services.py     # LangChain AI services with tools
+│       ├── ai_services.py     # Main AI orchestrator
+│       ├── grounding_service.py # Gemini 2.0 Flash grounding service
+│       ├── generation_service.py # Groq Llama 3.3 70B generation service
+│       ├── agent_service.py   # AI agent with tool orchestration
 │       ├── weather_service.py # Weather data service
 │       ├── weather_tool.py    # LangChain weather tools
 │       └── hotel_tool.py      # LangChain hotel tools
@@ -90,19 +94,29 @@ npm run dev
 
 ## 🤖 AI Features
 
-- **Gemini 2.0 Flash**: Query grounding and analysis
-- **Groq Llama 3.3 70B**: Response generation with tool calling
-- **LangChain Tools**: Weather integration and extensible tool system
-- **AI Agent**: Intelligent agent that automatically uses weather tools
-- **Fallback System**: Graceful degradation if tools fail
-- **Real-time Processing**: Fast AI responses with weather data
+### **Modular AI Architecture**
+
+- **Grounding Service**: Gemini 2.0 Flash for intelligent query analysis and destination extraction
+- **Generation Service**: Groq Llama 3.3 70B for comprehensive travel response generation
+- **Agent Service**: Advanced tool orchestration with automatic weather and hotel data retrieval
+- **Main Orchestrator**: Intelligent method selection (agent > grounding+generation > fallback)
+
+### **Enhanced Capabilities**
+
+- **Accurate Destination Data**: Enhanced LLM chains for precise travel planning
+- **Context-Aware Processing**: Considers travel purpose, dates, budget, and preferences
+- **Automatic Tool Usage**: Agent automatically retrieves real-time weather and hotel data
+- **Structured Data Extraction**: Parses destinations, dates, travelers, budget, and travel preferences
+- **Fallback System**: Graceful degradation with multiple processing methods
+- **Real-time Processing**: Fast AI responses with live weather and hotel data
 
 ## 🛠️ Technology Stack
 
 ### Backend
 
 - **FastAPI**: Modern Python web framework
-- **LangChain**: AI model integration
+- **LangChain**: AI model integration and tool orchestration
+- **Modular AI Services**: Separate services for grounding, generation, and agent management
 - **Pydantic**: Data validation
 - **Python 3.8+**: Runtime environment
 
@@ -216,6 +230,46 @@ The AI agent automatically provides weather information when users ask about des
 - ☁️ Cloud coverage and visibility
 - 🌧️ Precipitation probability
 
+## 🧠 AI Architecture
+
+The application uses a sophisticated modular AI architecture designed for accurate destination data and comprehensive travel planning:
+
+### **Processing Methods**
+
+1. **AI Agent (Best)**:
+
+   - Uses Groq Llama 3.3 70B with automatic tool usage
+   - Retrieves real-time weather and hotel data
+   - Most comprehensive and accurate responses
+   - Requires: Groq API key + tool subscriptions
+
+2. **Grounding + Generation (Fallback)**:
+
+   - Gemini 2.0 Flash for query analysis and destination extraction
+   - Groq Llama 3.3 70B for response generation
+   - Good for general travel advice without real-time data
+   - Requires: Gemini + Groq API keys
+
+3. **Basic Fallback (Limited)**:
+   - Basic query acknowledgment when AI services unavailable
+   - Limited functionality for development/testing
+
+### **Service Components**
+
+- **Grounding Service**: Analyzes user queries and extracts structured travel information
+- **Generation Service**: Creates comprehensive travel responses with destination insights
+- **Agent Service**: Orchestrates tools for real-time weather and hotel data
+- **Main Orchestrator**: Intelligently selects the best available processing method
+
+### **Enhanced Features**
+
+- **Accurate Destination Data**: Enhanced LLM chains for precise travel planning
+- **Context-Aware Processing**: Considers travel purpose, dates, budget, and preferences
+- **Automatic Tool Usage**: Agent automatically uses weather and hotel tools
+- **Structured Data Extraction**: Parses destinations, dates, travelers, budget, and preferences
+- **Service Monitoring**: Tracks availability of all AI services
+- **Graceful Degradation**: Multiple fallback methods ensure reliability
+
 ## 🏨 Hotel Search Integration
 
 The AI agent provides comprehensive hotel search capabilities using RapidAPI services:
@@ -299,12 +353,13 @@ const data = await response.json();
 
 ### Adding New Tools
 
-The system is designed to be extensible. To add new tools:
+The system is designed to be extensible with the modular architecture. To add new tools:
 
-1. Create a new tool in `backend/core/` (e.g., `hotel_tool.py`)
+1. Create a new tool in `backend/core/` (e.g., `restaurant_tool.py`)
 2. Follow the LangChain Tool pattern
-3. Add to `weather_tools` list in `ai_services.py`
+3. Add to the appropriate service in `agent_service.py`
 4. Update the agent prompt to include new tool descriptions
+5. The modular architecture automatically handles tool integration
 
 ### Example Tool Structure:
 
@@ -328,9 +383,12 @@ hotel_tool = Tool(
 
 1. **Weather API not working**: Check `WEATHER_API_KEY` in `.env`
 2. **Authentication failing**: Verify Firebase configuration
-3. **AI agent not responding**: Check `GROQ_API_KEY` and `GEMINI_API_KEY`
+3. **AI services not working**: Check `GROQ_API_KEY` and `GEMINI_API_KEY`
 4. **Hotel search not working**: Verify `RAPIDAPI_KEY` and RapidAPI subscription
-5. **Tools not loading**: Ensure all dependencies are installed
+5. **AI agent not using tools**: Ensure both Groq and tool APIs are configured
+6. **Grounding service failing**: Check Gemini API key and quota
+7. **Generation service failing**: Check Groq API key and model availability
+8. **Tools not loading**: Ensure all dependencies are installed
 
 ### Debug Mode:
 
@@ -366,6 +424,7 @@ Enable debug logging by setting `DEBUG=True` in your `.env` file.
 - [Backend API Documentation](./backend/README.md)
 - [Frontend Component Documentation](./frontend/README.md)
 - [Firebase Setup Guide](./frontend/FIREBASE_SETUP_INSTRUCTIONS.md)
+- [AI Architecture Documentation](./backend/AI_ARCHITECTURE.md)
 
 ## 🤝 Contributing
 
