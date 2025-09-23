@@ -1,0 +1,13 @@
+.env
+
+
+./node_modules
+./build
+./dist
+./coverage
+./logs
+./test-results
+./coverage
+./nyc_output
+./grunt
+./bower_components
